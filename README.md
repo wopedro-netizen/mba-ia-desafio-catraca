@@ -35,7 +35,7 @@ Cartões de 16 dígitos: finais `0001` e `0003` aprovam; `0002`, `0004` e outros
 
 - [Brief](docs/brief.md), [PRD](docs/PRD.md), [estado](docs/state.json), [guia de agentes](AGENTS.md).
 - Cada feature tem spec, plano, contrato e avaliação em `docs/features/F01` a `docs/features/F07`.
-- Wave paralela: F04, F05 e F06; os links dos PRs ficam nesta seção após a integração.
+- Wave paralela: [PR #1 — F04](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/1), [PR #2 — F05](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/2) e [PR #3 — F06](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/3).
 
 ## Decisões
 
