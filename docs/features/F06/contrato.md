@@ -1,1 +1,2 @@
-F06-A06: seis métricas do R12 refletem tickets de ambos os canais (PRD A06/C05/C06).
+# Contrato F06
+Pré-requisito: tickets de vitrine/API. K01 compara confirmados, pendentes, check-ins, vagas, receita e estornados ao banco; K02 altera preço entre compras. Mapeia A06, X05 e X06.

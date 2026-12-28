@@ -10,6 +10,7 @@ Pré-requisitos: Docker com Compose v2, Git e Node.js LTS (Node é necessário s
 npm run up
 npm run down
 npm run gates
+npm run fluxo
 ```
 
 `up` constrói e inicia o serviço e a seed no volume; pode ser repetido. Não há gateway ou chave de pagamento real. Para desenvolvimento local com Podman, use `podman compose up --build -d` e `podman compose down`; o mesmo `compose.yaml` é compatível com Docker Compose do avaliador.
@@ -32,12 +33,12 @@ Cartões de 16 dígitos: finais `0001` e `0003` aprovam; `0002`, `0004` e outros
 
 ## Artefatos
 
-- [PRD](docs/PRD.md), [estado](docs/state.json), [guia de agentes](AGENTS.md).
+- [Brief](docs/brief.md), [PRD](docs/PRD.md), [estado](docs/state.json), [guia de agentes](AGENTS.md).
 - Cada feature tem spec, plano, contrato e avaliação em `docs/features/F01` a `docs/features/F07`.
-- Wave paralela: F04, F05 e F06 — PRs: serão vinculados após a publicação.
+- Wave paralela: F04, F05 e F06; os links dos PRs ficam nesta seção após a integração.
 
 ## Decisões
 
-Node HTTP mantém produto e HTML simples no mesmo processo; Docker torna a subida reproduzível. R07 é atômica neste MVP de instância única: a checagem de disponibilidade e a criação do ticket executam sem `await`, portanto não há interleaving entre requisições. O gateway grava resultado e horário no ticket e um loop aplica apenas tickets ainda pendentes; cancelamento substitui os estados antes de uma resposta tardia. Em produção multi-instância, a evolução necessária seria PostgreSQL com `SELECT … FOR UPDATE`/update condicional.
+Node HTTP mantém produto e HTML simples no mesmo processo; Docker torna a subida reproduzível. R07 usa PostgreSQL: compra, edição de capacidade e cancelamento travam a linha do evento com `SELECT … FOR UPDATE`; contagem e ticket são gravados na mesma transação. O gateway grava resultado/horário no banco e só altera ticket ainda `pending`.
 
 Os relatórios foram produzidos por um contexto avaliador separado e são imutáveis: correções exigem relatório novo.
