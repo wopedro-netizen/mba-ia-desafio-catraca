@@ -1,0 +1,1 @@
+const{spawnSync}=require('child_process');function run(c,a){let r=spawnSync(c,a,{stdio:'inherit'});if(r.status)process.exit(r.status)}run(process.execPath,['scripts/compose.js','up','--build','-d','--wait']);run(process.execPath,['--test','--test-concurrency=1','test/flow.test.js']);

@@ -1,1 +1,1 @@
-{"name":"catraca","version":"1.0.0","private":true,"scripts":{"start":"node src/server.js","up":"node scripts/compose.js up --build -d --wait","down":"node scripts/compose.js down","gates":"node scripts/gates.js","fluxo":"node scripts/gates.js"},"dependencies":{"pg":"8.13.1"}}
+{"name":"catraca","version":"1.0.0","private":true,"scripts":{"start":"node src/server.js","up":"node scripts/compose.js up --build -d --wait","down":"node scripts/compose.js down","gates":"node scripts/gates.js","fluxo":"node scripts/flow.js"},"dependencies":{"pg":"8.13.1"}}
