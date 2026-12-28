@@ -1,0 +1,1 @@
+{"name":"catraca","version":"1.0.0","private":true,"scripts":{"start":"node src/server.js","up":"docker compose up --build -d","down":"docker compose down","gates":"node --test test/*.test.js"}}

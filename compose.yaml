@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    ports: ["${CATRACA_PORT:-3000}:3000"]
+    environment: ["DATA_FILE=/data/db.json"]
+    volumes: ["catraca-data:/data"]
+volumes: { catraca-data: {} }
