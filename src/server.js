@@ -354,20 +354,7 @@ http
       }
       if (m && q.method === "POST") {
         if (!u || u.role !== "organizer") return out(s, 403, "Acesso negado");
-        let b = await form(q),
-          e = (
-            await db.query("select * from events where id=$1 and owner_id=$2", [
-              m[1],
-              u.id,
-            ])
-          ).rows[0];
-        if (!e || e.cancelled) return out(s, 404, "Não encontrado");
-        let n = +(
-          await db.query(
-            "select count(*) n from tickets where event_id=$1 and status in('pending','confirmed')",
-            [e.id],
-          )
-        ).rows[0].n;
+        let b = await form(q);
         let startsAt = new Date(b.startsAt),
           capacity = +b.capacity,
           priceCents = Math.round(+b.price * 100);
@@ -379,24 +366,53 @@ http
           !Number.isSafeInteger(capacity) ||
           capacity < 1 ||
           capacity > 2147483647 ||
-          capacity < n ||
           !Number.isFinite(+b.price) ||
           priceCents < 1 ||
           priceCents > 2147483647
         )
           return page(s, u, "Dados inválidos");
-        await db.query(
-          "update events set name=$1,starts_at=$2,location=$3,capacity=$4,price_cents=$5 where id=$6",
-          [
-            b.name,
-            startsAt,
-            b.location,
-            capacity,
-            priceCents,
-            e.id,
-          ],
-        );
-        return go(s, p);
+        let c = await db.connect();
+        try {
+          await c.query("begin");
+          let e = (
+            await c.query(
+              "select * from events where id=$1 and owner_id=$2 for update",
+              [m[1], u.id],
+            )
+          ).rows[0];
+          if (!e || e.cancelled) {
+            await c.query("rollback");
+            return out(s, 404, "Não encontrado");
+          }
+          let n = +(
+            await c.query(
+              "select count(*) n from tickets where event_id=$1 and status in('pending','confirmed')",
+              [e.id],
+            )
+          ).rows[0].n;
+          if (capacity < n) {
+            await c.query("rollback");
+            return page(s, u, "Dados inválidos");
+          }
+          await c.query(
+            "update events set name=$1,starts_at=$2,location=$3,capacity=$4,price_cents=$5 where id=$6",
+            [
+              b.name,
+              startsAt,
+              b.location,
+              capacity,
+              priceCents,
+              e.id,
+            ],
+          );
+          await c.query("commit");
+          return go(s, p);
+        } catch (e) {
+          await c.query("rollback");
+          throw e;
+        } finally {
+          c.release();
+        }
       }
       m = p.match(/^\/organizador\/eventos\/([^/]+)\/checkin$/);
       if (m && q.method === "POST") {
