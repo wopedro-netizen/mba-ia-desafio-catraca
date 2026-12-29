@@ -303,11 +303,14 @@ http
         let b = await form(q),
           d = new Date(b.startsAt);
         if (
-          !b.name ||
-          !b.location ||
+          !b.name?.trim() ||
+          !b.location?.trim() ||
           Number.isNaN(d.getTime()) ||
           d <= new Date() ||
+          !Number.isFinite(+b.capacity) ||
+          !Number.isInteger(+b.capacity) ||
           +b.capacity < 1 ||
+          !Number.isFinite(+b.price) ||
           +b.price <= 0
         )
           return page(s, u, "Dados inválidos" + eventForm(b));
@@ -364,9 +367,15 @@ http
         ).rows[0].n;
         let startsAt = new Date(b.startsAt);
         if (
+          !b.name?.trim() ||
+          !b.location?.trim() ||
           Number.isNaN(startsAt.getTime()) ||
           startsAt <= new Date() ||
+          !Number.isFinite(+b.capacity) ||
+          !Number.isInteger(+b.capacity) ||
+          +b.capacity < 1 ||
           +b.capacity < n ||
+          !Number.isFinite(+b.price) ||
           +b.price <= 0
         )
           return page(s, u, "Dados inválidos");
