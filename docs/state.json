@@ -11,6 +11,6 @@
     "F06": { "status": "approved", "latestApprovedReport": "docs/features/F06/relatorios/003.md" },
     "F07": { "status": "approved", "latestApprovedReport": "docs/features/F07/relatorios/001.md" }
   },
-  "finalAudit": { "status": "approved", "report": "docs/evaluations/final-001.md" },
+  "finalAudit": { "status": "approved", "report": "docs/evaluations/final-003.md" },
   "cleanCloneValidation": { "status": "approved", "evidence": "up-gates-fluxo-down-up on 2026-12-29" }
 }
