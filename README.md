@@ -1,44 +1,40 @@
 # Catraca
 
-MVP de ingressos com vitrine, operação de organizador, gateway simulado e API de parceiros.
+MVP de venda e controle de ingressos. A entrega usa Node.js, PostgreSQL e um gateway de pagamento simulado; não realiza deploy em nuvem.
 
-## Como rodar
+## Executar localmente
 
-Pré-requisitos: Docker com Compose v2, Git e Node.js LTS (Node é necessário só para os gates).
+Pré-requisitos: Node.js LTS e Docker Compose v2 **ou** Podman Compose. Os comandos detectam um dos dois runtimes.
 
 ```sh
+npm ci
 npm run up
-npm run down
 npm run gates
 npm run fluxo
+npm run down
+npm run up
 ```
 
-`up` constrói e inicia o serviço e a seed no volume; pode ser repetido. Não há gateway ou chave de pagamento real. Para desenvolvimento local com Podman, use `podman compose up --build -d` e `podman compose down`; o mesmo `compose.yaml` é compatível com Docker Compose do avaliador.
-
-## Endereços
-
-Produto e `$WEB`: http://localhost:3000. API e `$API`: http://localhost:3000 (rotas em `/api/partner`).
-
-## Credenciais
+Produto: http://localhost:3000. A API de parceiros fica em `http://localhost:3000/api/partner`.
 
 | Conta | E-mail | Senha |
-|---|---|---|
+| --- | --- | --- |
 | Organizador A | organizador.a@catraca.test | catraca-org-a |
 | Organizador B | organizador.b@catraca.test | catraca-org-b |
 | Participante | participante@catraca.test | catraca-part |
 
-Chave de parceiro (`X-Api-Key`): `catraca-parceiro-local`.
+Chave de parceiro: `X-Api-Key: catraca-parceiro-local`. Cartões com final `0001` e `0003` aprovam; `0002`, `0004` e demais recusam. Os finais `0001/0002` respondem após cerca de 3 s e `0003/0004` após cerca de 35 s.
 
-Cartões de 16 dígitos: finais `0001` e `0003` aprovam; `0002`, `0004` e outros recusam. `0001/0002` respondem em 3 s; `0003/0004`, em 35 s.
+## Arquitetura e decisões
 
-## Artefatos
+O serviço HTTP e a interface HTML estão em `src/server.js`; PostgreSQL é o armazenamento de eventos, sessões, tickets e jobs de pagamento. A reserva e o cancelamento usam transações e `SELECT ... FOR UPDATE` na linha do evento. Assim, tickets `pending` e `confirmed` nunca ultrapassam a lotação, inclusive com requisições concorrentes. Check-in usa `UPDATE ... WHERE checked_in=false` atômico. O preço é gravado no ticket no momento da compra.
 
-- [Brief](docs/brief.md), [PRD](docs/PRD.md), [estado](docs/state.json), [guia de agentes](AGENTS.md) e [auditoria integrada aprovada](docs/integrated-audit-004.md).
-- Cada feature tem spec, plano, contrato e avaliação em `docs/features/F01` a `docs/features/F07`.
-- Wave paralela: [PR #1 — F04](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/1), [PR #2 — F05](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/2) e [PR #3 — F06](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/3).
+`compose.yaml` é intencionalmente compatível com Docker Compose e Podman Compose. A seed SQL é idempotente e cria dois organizadores e um participante. Não há gateway, credencial ou serviço externo real.
 
-## Decisões
+## Evidências e rastreabilidade
 
-Node HTTP mantém produto e HTML simples no mesmo processo; Docker torna a subida reproduzível. R07 usa PostgreSQL: compra, edição de capacidade e cancelamento travam a linha do evento com `SELECT … FOR UPDATE`; contagem e ticket são gravados na mesma transação. O gateway grava resultado/horário no banco e só altera ticket ainda `pending`.
+- [Brief](docs/brief.md), [PRD](docs/PRD.md), [estado vivo](docs/state.json) e [guia de contribuição](AGENTS.md).
+- As especificações, planos e contratos ficam em `docs/features/F01` até `F07`; relatórios de avaliação são anexados ao diretório de cada feature e nunca são reescritos.
+- A wave paralela real partiu do commit-base `117dcb8`: [PR #4 — F04](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/4), [PR #5 — F05](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/5) e [PR #6 — F06](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/6). [PR #7 — F07](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/7) foi integrada depois da wave.
 
-Os relatórios foram produzidos por um contexto avaliador separado e são imutáveis: correções exigem relatório novo.
+O `state.json` é deliberadamente conservador: só aponta aprovação quando há relatório independente e execução registrada. A auditoria final e a validação de clone limpo são registradas separadamente quando concluídas.
