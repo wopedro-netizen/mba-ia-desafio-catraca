@@ -1,4 +1,4 @@
-const http = require("./dashboard-http"),
+const http = require("http"),
   crypto = require("crypto"),
   { Pool } = require("pg");
 const db = new Pool({ connectionString: process.env.DATABASE_URL }),
@@ -51,6 +51,24 @@ async function me(q) {
       )
     ).rows[0] || null
   );
+}
+async function dashboard(eventId) {
+  const metrics = (
+    await db.query(
+      `select
+         count(*) filter(where status='confirmed') confirmed,
+         count(*) filter(where status='pending') pending,
+         count(*) filter(where status='declined') declined,
+         count(*) filter(where status='cancelled') cancelled,
+         count(*) filter(where status='refunded') refunded,
+         count(*) filter(where status='confirmed' and checked_in) checkins,
+         coalesce(sum(price_cents) filter(where status='confirmed'), 0) revenue,
+         count(*) filter(where status in ('pending','confirmed')) occupied
+       from tickets where event_id=$1`,
+      [eventId],
+    )
+  ).rows[0];
+  return metrics;
 }
 function page(s, u, x) {
   out(
@@ -317,10 +335,14 @@ http
           ])
         ).rows[0];
         if (!e) return out(s, 404, "Não encontrado");
+        let a = await dashboard(e.id);
+        let available = e.cancelled
+          ? 0
+          : Math.max(0, Number(e.capacity) - Number(a.occupied));
         return page(
           s,
           u,
-          `<h1>${esc(e.name)}</h1>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}${e.published ? `<h2>Check-in</h2><form method=post action="/organizador/eventos/${e.id}/checkin"><input name=code required placeholder="Código do ingresso"><button>Validar ingresso</button></form>` : ""}`,
+          `<h1>${esc(e.name)}</h1><h2>Painel</h2><p>Confirmados ${a.confirmed} | Pendentes ${a.pending} | Recusados ${a.declined} | Cancelados ${a.cancelled} | Check-ins ${a.checkins} | Vagas disponíveis ${available} | Receita R$ ${(Number(a.revenue) / 100).toFixed(2)} | Estornados ${a.refunded}</p><h2>Gerenciar evento</h2>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}${e.published ? `<h2>Check-in</h2><form method=post action="/organizador/eventos/${e.id}/checkin"><input name=code required placeholder="Código do ingresso"><button>Validar ingresso</button></form>` : ""}`,
         );
       }
       if (m && q.method === "POST") {
