@@ -13,7 +13,7 @@ const panel = (cookie, id) => request(`/organizador/eventos/${id}`, { headers: {
 const edit = (cookie, id, name, capacity, price, startsAt = future()) => request(`/organizador/eventos/${id}`, { method: 'POST', headers: formHeaders(cookie), body: form(name, capacity, price, startsAt) });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test('fluxo completo do avaliador: E1--E5, API, cancelamento e concorrência', { timeout: 90000 }, async () => {
+test('fluxo completo do avaliador: E1--E5, API, cancelamento e concorrência', { timeout: 180000 }, async () => {
   const organizer = await login('organizador.a@catraca.test', 'catraca-org-a');
   const otherOrganizer = await login('organizador.b@catraca.test', 'catraca-org-b');
   const participant = await registerParticipant();
@@ -36,7 +36,8 @@ test('fluxo completo do avaliador: E1--E5, API, cancelamento e concorrência', {
   let myTickets = await body(await request('/tickets', { headers: { cookie: participant.cookie } }));
   assert.match(myTickets, new RegExp(`${e1Name}: pending`));
   const c1Code = myTickets.match(/pending — ([^<\s]+)/)[1];
-  await sleep(1200);
+  // O gateway padrão responde entre 2 e 5 segundos; aguarda acima do limite.
+  await sleep(5200);
   assert.match(await body(await request('/tickets', { headers: { cookie: participant.cookie } })), new RegExp(`${e1Name}: confirmed`));
 
   // 6--8: pendente ocupa vaga, lotação, recusa lenta e liberação.
