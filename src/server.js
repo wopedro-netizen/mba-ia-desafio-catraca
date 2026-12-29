@@ -305,6 +305,7 @@ http
         if (
           !b.name ||
           !b.location ||
+          Number.isNaN(d.getTime()) ||
           d <= new Date() ||
           +b.capacity < 1 ||
           +b.price <= 0
@@ -361,8 +362,10 @@ http
             [e.id],
           )
         ).rows[0].n;
+        let startsAt = new Date(b.startsAt);
         if (
-          new Date(b.startsAt) <= new Date() ||
+          Number.isNaN(startsAt.getTime()) ||
+          startsAt <= new Date() ||
           +b.capacity < n ||
           +b.price <= 0
         )
@@ -371,7 +374,7 @@ http
           "update events set name=$1,starts_at=$2,location=$3,capacity=$4,price_cents=$5 where id=$6",
           [
             b.name,
-            new Date(b.startsAt),
+            startsAt,
             b.location,
             +b.capacity,
             Math.round(+b.price * 100),
