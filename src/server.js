@@ -301,17 +301,20 @@ http
       if (p === "/organizador/novo" && q.method === "POST") {
         if (!u || u.role !== "organizer") return out(s, 403, "Acesso negado");
         let b = await form(q),
-          d = new Date(b.startsAt);
+          d = new Date(b.startsAt),
+          capacity = +b.capacity,
+          priceCents = Math.round(+b.price * 100);
         if (
           !b.name?.trim() ||
           !b.location?.trim() ||
           Number.isNaN(d.getTime()) ||
           d <= new Date() ||
-          !Number.isFinite(+b.capacity) ||
-          !Number.isInteger(+b.capacity) ||
-          +b.capacity < 1 ||
+          !Number.isSafeInteger(capacity) ||
+          capacity < 1 ||
+          capacity > 2147483647 ||
           !Number.isFinite(+b.price) ||
-          +b.price <= 0
+          priceCents < 1 ||
+          priceCents > 2147483647
         )
           return page(s, u, "Dados inválidos" + eventForm(b));
         let e = id("evt");
@@ -323,8 +326,8 @@ http
             b.name,
             d,
             b.location,
-            +b.capacity,
-            Math.round(+b.price * 100),
+            capacity,
+            priceCents,
           ],
         );
         return go(s, "/organizador/eventos/" + e);
@@ -365,18 +368,21 @@ http
             [e.id],
           )
         ).rows[0].n;
-        let startsAt = new Date(b.startsAt);
+        let startsAt = new Date(b.startsAt),
+          capacity = +b.capacity,
+          priceCents = Math.round(+b.price * 100);
         if (
           !b.name?.trim() ||
           !b.location?.trim() ||
           Number.isNaN(startsAt.getTime()) ||
           startsAt <= new Date() ||
-          !Number.isFinite(+b.capacity) ||
-          !Number.isInteger(+b.capacity) ||
-          +b.capacity < 1 ||
-          +b.capacity < n ||
+          !Number.isSafeInteger(capacity) ||
+          capacity < 1 ||
+          capacity > 2147483647 ||
+          capacity < n ||
           !Number.isFinite(+b.price) ||
-          +b.price <= 0
+          priceCents < 1 ||
+          priceCents > 2147483647
         )
           return page(s, u, "Dados inválidos");
         await db.query(
@@ -385,8 +391,8 @@ http
             b.name,
             startsAt,
             b.location,
-            +b.capacity,
-            Math.round(+b.price * 100),
+            capacity,
+            priceCents,
             e.id,
           ],
         );
