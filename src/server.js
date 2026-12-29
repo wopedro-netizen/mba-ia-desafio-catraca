@@ -31,6 +31,15 @@ async function form(q) {
   for await (const b of q) x += b;
   return Object.fromEntries(new URLSearchParams(x));
 }
+async function jsonBody(q) {
+  let x = "";
+  for await (const b of q) x += b;
+  try { return JSON.parse(x); } catch { return null; }
+}
+function api(s, status, value) {
+  s.writeHead(status, { "content-type": "application/json" });
+  s.end(JSON.stringify(value));
+}
 async function me(q) {
   let m = (q.headers.cookie || "").match(/sid=([^;]+)/);
   if (!m) return null;
@@ -113,6 +122,34 @@ http
       if (p === "/health") {
         s.writeHead(200, { "content-type": "application/json" });
         return s.end('{"ok":true}');
+      }
+      if (p.startsWith("/api/partner/")) {
+        if (q.headers["x-api-key"] !== "catraca-parceiro-local")
+          return api(s, 401, { error: "unauthorized" });
+        if (q.method === "GET" && p === "/api/partner/events") {
+          let r = await db.query(
+            "select e.id,e.name,e.starts_at,e.price_cents,e.capacity-count(t.id) filter(where t.status in('pending','confirmed')) available from events e left join tickets t on t.event_id=e.id where e.published and not e.cancelled group by e.id order by e.id",
+          );
+          return api(s, 200, r.rows.map((e) => ({ id:e.id, name:e.name, startsAt:e.starts_at, priceCents:e.price_cents, availableSeats:+e.available })));
+        }
+        let pm = p.match(/^\/api\/partner\/events\/([^/]+)\/purchases$/);
+        if (q.method === "POST" && pm) {
+          let b = await jsonBody(q);
+          if (!b || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.buyerEmail || "") || !/^\d{16}$/.test(b.cardNumber || ""))
+            return api(s, 422, { error: "invalid_request" });
+          let t = await reserve(pm[1], b.buyerEmail, b.cardNumber, null);
+          if (t === "soldout") return api(s, 409, { error: "sold_out" });
+          if (!t) return api(s, 404, { error: "event_not_available" });
+          return api(s, 202, { ticketId:t.id, code:t.code, status:"pending" });
+        }
+        let tm = p.match(/^\/api\/partner\/tickets\/([^/]+)$/);
+        if (q.method === "GET" && tm) {
+          let r = await db.query("select id,code,event_id,status,checked_in from tickets where id=$1", [tm[1]]);
+          if (!r.rowCount) return api(s, 404, { error:"ticket_not_found" });
+          let t = r.rows[0];
+          return api(s, 200, { ticketId:t.id, code:t.code, eventId:t.event_id, status:t.status, checkedIn:t.checked_in });
+        }
+        return api(s, 404, { error:"not_found" });
       }
       if (p === "/") {
         let r = await db.query(
