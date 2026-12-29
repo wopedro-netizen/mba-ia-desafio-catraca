@@ -320,7 +320,7 @@ http
         return page(
           s,
           u,
-          `<h1>${esc(e.name)}</h1>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}`,
+          `<h1>${esc(e.name)}</h1>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}${e.published ? `<h2>Check-in</h2><form method=post action="/organizador/eventos/${e.id}/checkin"><input name=code required placeholder="Código do ingresso"><button>Validar ingresso</button></form>` : ""}`,
         );
       }
       if (m && q.method === "POST") {
@@ -357,6 +357,43 @@ http
           ],
         );
         return go(s, p);
+      }
+      m = p.match(/^\/organizador\/eventos\/([^/]+)\/checkin$/);
+      if (m && q.method === "POST") {
+        if (!u || u.role !== "organizer") return out(s, 403, "Acesso negado");
+        let b = await form(q);
+        let e = (
+          await db.query("select * from events where id=$1 and owner_id=$2", [
+            m[1],
+            u.id,
+          ])
+        ).rows[0];
+        if (!e) return out(s, 404, "Não encontrado");
+        let t = (
+          await db.query("select * from tickets where code=$1 and event_id=$2", [
+            b.code,
+            e.id,
+          ])
+        ).rows[0];
+        let message = !t
+          ? "Ingresso inválido para este evento"
+          : e.cancelled
+            ? "Evento cancelado"
+            : t.status !== "confirmed"
+              ? "Ingresso não confirmado"
+              : "";
+        if (!message) {
+          let marked = await db.query(
+            "update tickets set checked_in=true where id=$1 and checked_in=false returning id",
+            [t.id],
+          );
+          message = marked.rowCount ? "Entrada liberada" : "Ingresso já utilizado";
+        }
+        return page(
+          s,
+          u,
+          `<p>${message}</p><a href="/organizador/eventos/${e.id}">Voltar</a>`,
+        );
       }
       m = p.match(/^\/organizador\/eventos\/([^/]+)\/publicar$/);
       if (m && q.method === "POST") {
