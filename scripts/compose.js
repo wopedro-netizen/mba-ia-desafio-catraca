@@ -1,0 +1,1 @@
+const{spawnSync}=require('child_process'),a=process.argv.slice(2);for(const[c,x]of(process.platform==='win32'?[['docker',['compose',...a]],['python',['-m','podman_compose',...a]]]:[['docker',['compose',...a]],['podman',['compose',...a]]])){const r=spawnSync(c,x,{stdio:'inherit'});if(!r.error)process.exit(r.status||0)}process.exit(1);
