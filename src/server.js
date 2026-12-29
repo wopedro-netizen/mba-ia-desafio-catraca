@@ -344,11 +344,14 @@ http
             ? "Evento cancelado"
             : t.status !== "confirmed"
               ? "Ingresso não confirmado"
-              : t.checked_in
-                ? "Ingresso já utilizado"
-                : "Entrada liberada";
-        if (message === "Entrada liberada")
-          await db.query("update tickets set checked_in=true where id=$1", [t.id]);
+              : "";
+        if (!message) {
+          let marked = await db.query(
+            "update tickets set checked_in=true where id=$1 and checked_in=false returning id",
+            [t.id],
+          );
+          message = marked.rowCount ? "Entrada liberada" : "Ingresso já utilizado";
+        }
         return page(
           s,
           u,
