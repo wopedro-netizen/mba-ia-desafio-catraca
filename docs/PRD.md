@@ -1,44 +1,52 @@
 # PRD — Catraca
 
-Fonte de comportamento: [brief](brief.md). Cada critério Axx é mapeado no contrato da feature responsável.
+Fonte normativa: [brief](brief.md). O produto permite vitrine pública, compra por participante, operação por organizador e compra/consulta por parceiro autenticado.
 
-## Features, dependências e waves
+## Features, interfaces e waves
 
 | ID | Feature | Provê | Consome | Wave |
-|---|---|---|---|---|
-| F01 | Fundação e acesso | seed, sessão e papéis | — | W1 |
-| F02 | Eventos | CRUD, propriedade, rascunho/publicação | F01 | W2 |
-| F03 | Compra e gateway | reserva transacional, ticket e resposta assíncrona | F01,F02 | W3 |
-| F04 | API parceira | contrato HTTP externo | F02,F03 | W4 paralela |
-| F05 | Check-in | decisão por código e registro de entrada | F02,F03 | W4 paralela |
-| F06 | Painel | agregados e receita histórica | F02,F03,F05 | W4 paralela |
-| F07 | Cancelamento | transição irreversível integrada | F02–F06 | W5 |
+| --- | --- | --- | --- | --- |
+| F01 | Fundação e identidade | banco, seed, sessão e papéis | — | W1 |
+| F02 | Eventos | CRUD, propriedade, publicação e vitrine | F01 | W2 |
+| F03 | Compra | reserva, ticket, gateway simulado e concorrência | F01, F02 | W3 |
+| F04 | Parceiros | contrato HTTP externo | F02, F03 | W4 paralela |
+| F05 | Check-in | validação por código e entrada única | F02, F03 | W4 paralela |
+| F06 | Painel | agregados operacionais do evento | F02, F03 | W4 paralela |
+| F07 | Cancelamento | transição irreversível e bloqueios | F02–F06 | W5 |
 
-Grafo: `F01 → F02 → F03 → {F04,F05,F06} → F07`.
+Grafo: `F01 → F02 → F03 → {F04, F05, F06} → F07`.
 
-## Critérios de aceite
+W4 foi implementada em worktrees independentes a partir de `117dcb8`, nos PRs públicos [#4](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/4), [#5](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/5) e [#6](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/6). F07 foi integrada pelo [#7](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/7). Esses links são evidência de histórico; aprovação é controlada pelos relatórios e pelo estado.
 
-| Critério | Feature | Regras | Evidência observável |
-|---|---|---|---|
-| A01 | F01 | R13 | Seed repetível cria A/B/participante; sessão libera somente seu papel. |
-| A02 | F02 | R01–R04,R13 | Dados inválidos/outro dono recusados; rascunho não lista; publicado lista. |
-| A03 | F03 | R05–R09 | Pending ocupa; gateway altera; código é único; 30 compras/5 vagas = 5 aceitações. |
-| A04 | F04 | R02,R05–R09 | Rotas/campos fixos; 401, 422, 404 e 409 na ordem definida. |
-| A05 | F05 | R10 | Cinco mensagens exatas, seguindo prioridade. |
-| A06 | F06 | R03,R05,R12 | Métricas usam tickets dos dois canais e preço congelado. |
-| A07 | F07 | R11 | Cancelar bloqueia tudo, move estados e descarta gateway tardio. |
+## Rastreabilidade dos requisitos
 
-## Cross-feature
+| Requisito | Feature responsável | Critério observável |
+| --- | --- | --- |
+| R01 | F02 | valida nome, futuro, local, lotação e preço |
+| R02 | F02/F04 | somente publicado e não cancelado lista/vende |
+| R03 | F02/F03/F06 | capacidade respeita ocupação; preço congelado |
+| R04 | F02 | gestão em URL própria |
+| R05 | F03/F04 | vagas = capacidade − pending − confirmed; cancelado = zero |
+| R06 | F03 | compra cria pending e responde antes do gateway |
+| R07 | F03 | lock transacional impede ultrapassar capacidade; 409 para esgotado |
+| R08 | F03 | gateway confirma/recusa; recusa libera vaga |
+| R09 | F03/F04 | código único e ticket visível/consultável |
+| R10 | F05 | inválido, cancelado, não confirmado, usado e liberado |
+| R11 | F07 | cancelamento é irreversível e bloqueia job tardio |
+| R12 | F06 | estados, check-ins, vagas, receita confirmada e estornados |
+| R13 | F01/F02 | papel e proprietário restringem operação |
 
-| ID | Dependência | Critério/prova |
-|---|---|---|
-| X01 | F01→F02 | A/B/participante não leem URL de evento alheio (A01,A02). |
-| X02 | F02→F03 | Rascunho/cancelado não reserva; publicado calcula vaga (A02,A03). |
-| X03 | F03→F04 | Ticket criado pela API acompanha status e disponibilidade (A03,A04). |
-| X04 | F03→F05 | Código confirmado/pending/usado/alheio produz decisão correta (A03,A05). |
-| X05 | F03→F06 | Receita soma preço de cada ticket, não o preço atual (A03,A06). |
-| X06 | F07→F03/F04/F05/F06 | Cancelamento reflete em API, check-in, vagas e painel (A07). |
+## Critérios cross-feature
+
+| ID | Critério |
+| --- | --- |
+| X01 | sessão, papel e dono impedem acesso cruzado entre organizadores/participantes |
+| X02 | rascunho/cancelado não chega à reserva; publicado calcula vagas corretamente |
+| X03 | ticket da API compartilha reserva, estado e disponibilidade com compra web |
+| X04 | check-in observa estado final do ticket e aceita uma única entrada |
+| X05 | painel usa preço congelado e tickets de ambos os canais |
+| X06 | cancelamento repercute em API, check-in, vagas, painel e jobs atrasados |
 
 ## Fora de escopo
 
-Deploy, gateway real, e-mail/notificações, cadastro de organizador, app mobile, mapa de assentos, múltiplos ingressos por compra, transferência/cancelamento pelo participante e atualização em tempo real.
+Gateway real, e-mail/notificações, cadastro de organizador, app mobile, mapa de assentos, transferência, cancelamento pelo participante, atualização em tempo real e deploy fora do GitHub.
