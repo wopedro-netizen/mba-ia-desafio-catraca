@@ -342,7 +342,7 @@ http
         return page(
           s,
           u,
-          `<h1>${esc(e.name)}</h1><h2>Painel</h2><p>Confirmados ${a.confirmed} | Pendentes ${a.pending} | Recusados ${a.declined} | Cancelados ${a.cancelled} | Check-ins ${a.checkins} | Vagas disponíveis ${available} | Receita R$ ${(Number(a.revenue) / 100).toFixed(2)} | Estornados ${a.refunded}</p><h2>Gerenciar evento</h2>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}${e.published ? `<h2>Check-in</h2><form method=post action="/organizador/eventos/${e.id}/checkin"><input name=code required placeholder="Código do ingresso"><button>Validar ingresso</button></form>` : ""}`,
+          `<h1>${esc(e.name)}</h1><h2>Painel</h2><p>Confirmados ${a.confirmed} | Pendentes ${a.pending} | Recusados ${a.declined} | Cancelados ${a.cancelled} | Check-ins ${a.checkins} | Vagas disponíveis ${available} | Receita R$ ${(Number(a.revenue) / 100).toFixed(2)} | Estornados ${a.refunded}</p>${e.cancelled ? "<p><b>Evento cancelado</b></p>" : `<h2>Gerenciar evento</h2>${eventForm(e)}${!e.published ? `<form method=post action="/organizador/eventos/${e.id}/publicar"><button>Publicar</button></form>` : ""}${e.published ? `<h2>Check-in</h2><form method=post action="/organizador/eventos/${e.id}/checkin"><input name=code required placeholder="Código do ingresso"><button>Validar ingresso</button></form><form method=post action="/organizador/eventos/${e.id}/cancelar"><button>Cancelar evento</button></form>` : ""}`}`,
         );
       }
       if (m && q.method === "POST") {
@@ -427,6 +427,36 @@ http
         return r.rowCount
           ? go(s, "/organizador/eventos/" + m[1])
           : out(s, 404, "Não encontrado");
+      }
+      m = p.match(/^\/organizador\/eventos\/([^/]+)\/cancelar$/);
+      if (m && q.method === "POST") {
+        if (!u || u.role !== "organizer") return out(s, 403, "Acesso negado");
+        let c = await db.connect();
+        try {
+          await c.query("begin");
+          let e = (
+            await c.query(
+              "select * from events where id=$1 and owner_id=$2 for update",
+              [m[1], u.id],
+            )
+          ).rows[0];
+          if (!e || !e.published || e.cancelled) {
+            await c.query("rollback");
+            return out(s, 404, "Não encontrado");
+          }
+          await c.query("update events set cancelled=true where id=$1", [e.id]);
+          await c.query(
+            "update tickets set status=case when status='pending' then 'cancelled' when status='confirmed' then 'refunded' end where event_id=$1 and status in('pending','confirmed')",
+            [e.id],
+          );
+          await c.query("commit");
+          return go(s, "/organizador/eventos/" + e.id);
+        } catch (e) {
+          await c.query("rollback");
+          throw e;
+        } finally {
+          c.release();
+        }
       }
       out(s, 404, "Não encontrado");
     } catch (e) {
