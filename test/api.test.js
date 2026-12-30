@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { body, createEvent, login, partner, publish, purchase, ticket, unique, waitForTicket } = require('./helpers');
+const { base, body, createEvent, login, partner, publish, purchase, ticket, unique, waitForTicket } = require('./helpers');
 
 test('API de parceiro exige chave, lista eventos e acompanha pagamento', async () => {
-  const unauthorized = await fetch('http://127.0.0.1:3000/api/partner/events');
+  const unauthorized = await fetch(`${base}/api/partner/events`);
   assert.equal(unauthorized.status, 401);
 
   const organizer = await login('organizador.a@catraca.test', 'catraca-org-a');
@@ -47,5 +47,5 @@ test('eventos não publicados não podem ser comprados pela API', async () => {
   const eventId = await createEvent(organizer);
   const result = await purchase(eventId, `${unique('buyer')}@catraca.test`);
   assert.equal(result.response.status, 404);
-  assert.match(await body(await fetch(`http://127.0.0.1:3000/eventos/${eventId}`)), /Não encontrado/);
+  assert.match(await body(await fetch(`${base}/eventos/${eventId}`)), /Não encontrado/);
 });
