@@ -50,3 +50,25 @@ W4 foi implementada em worktrees independentes a partir de `117dcb8`, nos PRs p�
 ## Fora de escopo
 
 Gateway real, e-mail/notificações, cadastro de organizador, app mobile, mapa de assentos, transferência, cancelamento pelo participante, atualização em tempo real e deploy fora do GitHub.
+
+## Critérios de aceite por feature
+
+| Feature | Aceite executável |
+| --- | --- |
+| F01 | seed idempotente, login e isolamento de papéis/dono |
+| F02 | data futura, campos válidos, rascunho invisível e publicação controlada |
+| F03 | ticket pending, resposta assíncrona, código único, preço congelado e rajadas concorrentes |
+| F04 | três rotas, chave obrigatória e ordem de erros do contrato |
+| F05 | cinco mensagens de R10, prioridade fixa e check-in atômico |
+| F06 | painel com ambos os canais, vagas, estados, receita confirmada e estornos |
+| F07 | transições atômicas, irreversibilidade e job tardio inócuo |
+
+`test/api.test.js` prova gates rápidos e concorrência; `test/flow.test.js` percorre E1–E5 e é a evidência integrada dos critérios cruzados X01–X06.
+
+## Decisões do MVP
+
+- IDs são textos com prefixos (`usr_`, `evt_`, `tkt_`); códigos de ticket são únicos.
+- Sessões usam cookie HttpOnly e são persistidas no PostgreSQL.
+- A data é armazenada como `timestamptz`; toda validação compara contra o instante atual.
+- O painel não inclui tickets recusados, cancelados ou estornados em Receita; Estornados é uma contagem distinta.
+- Sem atualização em tempo real: o avaliador recarrega a página para observar o gateway.
