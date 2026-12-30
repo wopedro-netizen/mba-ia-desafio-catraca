@@ -35,7 +35,7 @@ npm run up
 | `npm run gates` | testes de API, pagamento e concorrência R07 |
 | `npm run fluxo` | roteiro público E1–E5, incluindo cartões lentos; leva cerca de 100 s |
 
-Se a porta 3000 estiver ocupada, encerre o processo/container que a utiliza ou suba com `CATRACA_PORT=3100 npm run up` e use a porta escolhida nos comandos HTTP.
+Se a porta 3000 estiver ocupada, encerre o processo/container que a utiliza ou use outra porta em todos os comandos: `CATRACA_PORT=3100 npm run up`, `CATRACA_PORT=3100 CATRACA_URL=http://127.0.0.1:3100 npm run gates` e `CATRACA_PORT=3100 CATRACA_URL=http://127.0.0.1:3100 npm run fluxo`.
 
 Produto: http://localhost:3000. A API de parceiros fica em `http://localhost:3000/api/partner`.
 
