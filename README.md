@@ -2,6 +2,18 @@
 
 MVP de venda e controle de ingressos. A entrega usa Node.js, PostgreSQL e um gateway de pagamento simulado; não realiza deploy em nuvem.
 
+## Visão da entrega
+
+| Área | O que está disponível |
+| --- | --- |
+| Compra pública | vitrine, cadastro, login, compra assíncrona e consulta de ingresso |
+| Operação | criação, publicação, gestão de evento, painel e check-in idempotente |
+| Integração | catálogo, compra e consulta pela API de parceiros autenticada |
+| Confiabilidade | PostgreSQL, transações, locks de linha e teste de concorrência R07 |
+| Reprodutibilidade | Docker Compose ou Podman Compose, seed idempotente e testes executáveis |
+
+O escopo, os requisitos R01–R13 e o que ficou deliberadamente fora dele estão no [PRD](docs/PRD.md). Esta página é o ponto de partida para executar e verificar a entrega.
+
 ## Executar localmente
 
 Pré-requisitos: Node.js LTS e Docker Compose v2 **ou** Podman Compose. Os comandos detectam um dos dois runtimes.
@@ -26,6 +38,15 @@ npm run up
 Se a porta 3000 estiver ocupada, encerre o processo/container que a utiliza ou suba com `CATRACA_PORT=3100 npm run up` e use a porta escolhida nos comandos HTTP.
 
 Produto: http://localhost:3000. A API de parceiros fica em `http://localhost:3000/api/partner`.
+
+| Superfície | Endereço / origem |
+| --- | --- |
+| Vitrine e conta do participante | `http://localhost:3000/` |
+| Área do organizador | `http://localhost:3000/organizador` |
+| Healthcheck | `http://localhost:3000/health` |
+| API de parceiros | `http://localhost:3000/api/partner` |
+| Serviço HTTP e interface | `src/server.js` |
+| Schema e seed | `src/init-db.js` |
 
 | Conta | E-mail | Senha |
 | --- | --- | --- |
@@ -77,6 +98,15 @@ Uma compra trava a linha do evento com `SELECT … FOR UPDATE`, conta tickets `p
 
 O gateway grava a decisão e o horário de resposta no banco. O worker só muda tickets ainda pendentes; cancelamento transforma `pending` em `cancelled` e `confirmed` em `refunded`, portanto uma resposta tardia não reverte o cancelamento. Receita do painel soma apenas tickets confirmados e usa o preço congelado no ticket.
 
+```text
+compra (web ou parceiro)
+  → transação + lock do evento → ticket pending + job
+  → gateway simulado → confirmed | declined
+  → check-in atômico, ou cancelamento → cancelled | refunded
+```
+
+O fluxo acima explica por que o cancelamento vence uma resposta tardia do gateway e por que a capacidade não é ultrapassada durante compras simultâneas.
+
 ## Evidências e rastreabilidade
 
 - [Brief](docs/brief.md), [PRD](docs/PRD.md), [estado vivo](docs/state.json) e [guia de contribuição](AGENTS.md).
@@ -86,6 +116,31 @@ O gateway grava a decisão e o horário de resposta no banco. O worker só muda 
 - A wave paralela real partiu do commit-base `117dcb8`: [PR #4 — F04](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/4), [PR #5 — F05](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/5) e [PR #6 — F06](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/6). [PR #7 — F07](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/7) foi integrada depois da wave.
 
 O `state.json` é deliberadamente conservador: só aponta aprovação quando há relatório independente e execução registrada. A auditoria final e a validação de clone limpo são registradas separadamente quando concluídas.
+
+### Mapa por feature
+
+Cada feature tem especificação, plano, contrato e avaliação independente. O link de relatório abaixo aponta para a aprovação mais recente preservada no repositório.
+
+| Feature | Artefatos | Relatório mais recente |
+| --- | --- | --- |
+| F01 | [spec](docs/features/F01/spec.md) · [plano](docs/features/F01/plano.md) · [contrato](docs/features/F01/contrato.md) | [001](docs/features/F01/relatorios/001.md) |
+| F02 | [spec](docs/features/F02/spec.md) · [plano](docs/features/F02/plano.md) · [contrato](docs/features/F02/contrato.md) | [005](docs/features/F02/relatorios/005.md) |
+| F03 | [spec](docs/features/F03/spec.md) · [plano](docs/features/F03/plano.md) · [contrato](docs/features/F03/contrato.md) | [001](docs/features/F03/relatorios/001.md) |
+| F04 | [spec](docs/features/F04/spec.md) · [plano](docs/features/F04/plano.md) · [contrato](docs/features/F04/contrato.md) | [001](docs/features/F04/relatorios/001.md) |
+| F05 | [spec](docs/features/F05/spec.md) · [plano](docs/features/F05/plano.md) · [contrato](docs/features/F05/contrato.md) | [002](docs/features/F05/relatorios/002.md) |
+| F06 | [spec](docs/features/F06/spec.md) · [plano](docs/features/F06/plano.md) · [contrato](docs/features/F06/contrato.md) | [003](docs/features/F06/relatorios/003.md) |
+| F07 | [spec](docs/features/F07/spec.md) · [plano](docs/features/F07/plano.md) · [contrato](docs/features/F07/contrato.md) | [001](docs/features/F07/relatorios/001.md) |
+
+### Matriz de validação
+
+| Verificação | Comando / evidência | Cobertura |
+| --- | --- | --- |
+| Gates de contrato | `npm run gates` · [teste](test/api.test.js) | API parceira, autenticação, pagamento e concorrência R07 |
+| Fluxo público | `npm run fluxo` · [roteiro](test/flow.test.js) | E1–E5 e passos públicos 2–16, inclusive cartões lentos |
+| Auditoria independente | [final-003](docs/evaluations/final-003.md) | estado integrado da `main` e rastreabilidade documental |
+| Reinicialização | `up → down → up` | compose, banco, seed e healthcheck após nova subida |
+
+Para revisão do processo de entrega, além da wave #4–#6, consulte [PR #8 — harness e documentação](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/8), [PR #12 — fluxo completo](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/12), [PR #13 — auditoria](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/13) e [PR #14 — documentação](https://github.com/wopedro-netizen/mba-ia-desafio-catraca/pull/14).
 
 ### Diagnóstico rápido
 
